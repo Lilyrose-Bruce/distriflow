@@ -311,3 +311,18 @@ td input, td select { min-height: 32px; padding: 3px 8px; }
 
     /* Hide the old topbar */
     .topbar { display: none !important; }
+
+    /* Map Tooltips (Customer Names) */
+.custom-tooltip {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid var(--navy) !important;
+    border-radius: 4px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: var(--navy) !important;
+    padding: 4px 8px !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2) !important;
+}
+.custom-tooltip::before {
+    border-top-color: var(--navy) !important;
+}

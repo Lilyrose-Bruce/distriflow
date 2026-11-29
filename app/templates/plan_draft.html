@@ -67,11 +67,13 @@
 </div>
 
 <!-- Route Sketch (Side by Side Maps) -->
-<div class="card">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-    <h2 style="margin: 0;">Route Map</h2>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+  <h2 style="margin: 0;">Route Map</h2>
+  <div style="display: flex; gap: 12px; align-items: center;">
+    <button class="btn small" onclick="toggleMapLabels()" style="font-size: 0.8rem;">Toggle Labels</button>
     <span class="muted" style="font-size: 0.85rem;">Actual road network</span>
   </div>
+</div>
   
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
     

@@ -11,13 +11,14 @@ router = APIRouter(tags=["Dashboard"])
 
 @router.get("/dashboard/stats", response_model=DashboardStatsOut)
 def get_dashboard_stats(
-    days: int = Query(7, description="Number of days for the activity chart"),
+    days: int = Query(7, description="Number of days for the activity chart and status breakdown"),
     db: Session = Depends(get_db),
     user: User = Depends(require_dispatcher)
 ):
     today = date.today()
+    start_date = today - timedelta(days=days-1)
 
-    # 1. KPI Counts
+    # 1. KPI Counts (These remain all-time / current)
     active_deliveries_today = db.query(DeliveryPlan).filter(
         DeliveryPlan.delivery_date == today,
         DeliveryPlan.status.in_(["approved", "in_progress"])
@@ -28,10 +29,21 @@ def get_dashboard_stats(
     total_customers = db.query(Customer).count()
     plans_today = db.query(DeliveryPlan).filter(DeliveryPlan.plan_date == today).count()
 
-    # 2. Fleet Utilization (Status Breakdown for Donut)
-    approved_count = db.query(DeliveryPlan).filter(DeliveryPlan.status == "approved").count()
-    in_progress_count = db.query(DeliveryPlan).filter(DeliveryPlan.status == "in_progress").count()
-    delivered_count = db.query(DeliveryPlan).filter(DeliveryPlan.status == "delivered").count()
+    # 2. Filtered Status Breakdown (Based on selected days)
+    approved_count = db.query(DeliveryPlan).filter(
+        DeliveryPlan.plan_date >= start_date,
+        DeliveryPlan.status == "approved"
+    ).count()
+    
+    in_progress_count = db.query(DeliveryPlan).filter(
+        DeliveryPlan.plan_date >= start_date,
+        DeliveryPlan.status == "in_progress"
+    ).count()
+    
+    delivered_count = db.query(DeliveryPlan).filter(
+        DeliveryPlan.plan_date >= start_date,
+        DeliveryPlan.status == "delivered"
+    ).count()
 
     status_breakdown = {
         "approved": approved_count,
@@ -51,17 +63,13 @@ def get_dashboard_stats(
         } for p in recent_plans
     ]
 
-    # 4. Activity Chart Data (Real Data)
-    # Build a list of the last X days
-    start_date = today - timedelta(days=days-1)
+    # 4. Activity Chart Data
     date_labels = []
     activity_data = []
     
     for i in range(days):
         current_date = start_date + timedelta(days=i)
-        date_labels.append(current_date.strftime("%b %d")) # e.g., "Nov 20"
-        
-        # Count how many plans were created on this day
+        date_labels.append(current_date.strftime("%b %d"))
         count = db.query(DeliveryPlan).filter(DeliveryPlan.plan_date == current_date).count()
         activity_data.append(count)
 

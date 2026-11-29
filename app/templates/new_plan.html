@@ -38,9 +38,8 @@
         
         <input type="file" id="file-input" accept=".csv,.xlsx" style="display: none;">
         
-        <div style="display: flex; gap: 12px; justify-content: center;">
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
           <button type="button" class="btn" onclick="document.getElementById('file-input').click()">Browse files</button>
-          <button type="button" class="btn" id="btn-example">Use example orders</button>
         </div>
         
         <p class="muted" style="margin: 16px 0 0; font-size: 0.8rem;">CSV or Excel file (.csv, .xlsx)</p>
@@ -64,25 +63,14 @@
     <li>Product</li>
     <li>Quantity</li>
     <li>Unit weight (kg)</li>
-    <li>Total weight (kg)</li>
+    <li>Total weight (kg) (optional)</li>
   </ul>
-  
-  <div class="mono" style="background: var(--navy-dark); color: var(--ice); padding: 16px; border-radius: 6px; font-size: 0.85rem; overflow-x: auto;">
-    Customer,Product,Quantity,Unit weight (kg),Total weight (kg)<br>
-    Mwangi Hardware,MDF board 18mm,40,25,1000<br>
-    Njeri Building Supplies,Laminated door,30,18,540<br>
-    Otieno Timber Mart,Door frame,60,12,720
-  </div>
-  
-  <div style="margin-top: 12px; display: flex; gap: 12px;">
-    <button type="button" class="btn small" id="btn-copy">Copy example file</button>
-  </div>
+  <button type="button" class="btn" id="btn-download-template" style="border-color: var(--amber); color: var(--amber);">Download Excel Template</button>
   
   <p class="note">Customers must already exist in the customer records. Rows with problems are flagged on the next step.</p>
 </div>
 
 <style>
-  /* Add this small block to your app.css to style the upload zone exactly like the screenshot */
   .upload-zone {
     border: 2px dashed var(--navy-line);
     border-radius: 8px;

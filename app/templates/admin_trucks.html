@@ -35,8 +35,14 @@
     <form id="entity-form" style="display: grid; gap: 16px;">
       <input type="hidden" id="entity-id">
       
-      <label>License Plate <input type="text" id="f-plate" required></label>
-      <label>Max Weight (kg) <input type="number" id="f-capacity" required></label>
+      <label>License Plate 
+        <input type="text" id="f-plate" required placeholder="e.g. KDA 123A" maxlength="10" style="text-transform: uppercase;">
+      </label>
+      
+      <label>Max Weight (kg) 
+        <input type="number" id="f-capacity" required min="1" step="0.1" placeholder="e.g. 5000">
+      </label>
+      
       <label style="display: flex; gap: 8px; align-items: center;">
         <input type="checkbox" id="f-active" checked> Is Active
       </label>

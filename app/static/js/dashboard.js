@@ -25,6 +25,9 @@ async function fetchDashboardData(days) {
     document.getElementById('kpi-trucks').textContent = data.active_trucks || 0;
     document.getElementById('kpi-customers').textContent = data.total_customers || 0;
 
+    // Update the label on the donut chart card
+    document.getElementById('donut-range-label').textContent = `Last ${days} Days`;
+
     // Render Components
     renderRecentPlans(data.recent_plans);
     updateActivityChart(data.activity_labels, data.activity_data);
@@ -74,7 +77,6 @@ function renderRecentPlans(plans) {
 function updateActivityChart(labels, dataPoints) {
   const ctx = document.getElementById('activityChart').getContext('2d');
   
-  // If chart exists, just update the data and re-render (fast)
   if (activityChartInstance) {
     activityChartInstance.data.labels = labels;
     activityChartInstance.data.datasets[0].data = dataPoints;
@@ -82,7 +84,6 @@ function updateActivityChart(labels, dataPoints) {
     return;
   }
 
-  // Otherwise, create a new chart
   activityChartInstance = new Chart(ctx, {
     type: 'line',
     data: {
@@ -109,9 +110,14 @@ function updateActivityChart(labels, dataPoints) {
         y: { 
             beginAtZero: true, 
             grid: { color: 'var(--line)' },
-            ticks: { stepSize: 1 } // Force integers (no 2.5 plans!)
+            // FIX 1: Removed stepSize: 1 so the Y-axis scales gracefully with sparse data
+            ticks: { precision: 0 } 
         },
-        x: { grid: { display: false } }
+        x: { 
+            grid: { display: false },
+            // FIX 2: Limit the number of labels shown so 30 days doesn't overlap
+            ticks: { maxTicksLimit: 10 }
+        }
       }
     }
   });
@@ -159,7 +165,6 @@ async function updateStatus(planId, newStatus) {
       body: JSON.stringify({ status: newStatus })
     });
     toast('Status updated', 'ok');
-    // Re-fetch dashboard data to update charts immediately
     setTimeout(() => fetchDashboardData(currentRange), 500);
   } catch (ex) {
     toast(ex.message, 'error');

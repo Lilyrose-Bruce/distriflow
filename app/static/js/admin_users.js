@@ -1,83 +1,123 @@
 let users = [];
-let currentUser = null;
+let isAdmin = false;
 
-// 1. Initialize
+// --- Password Strength Logic ---
+const passInput = document.getElementById('f-pass');
+const passContainer = document.getElementById('pass-strength-container');
+const seg1 = document.getElementById('seg-1');
+const seg2 = document.getElementById('seg-2');
+const seg3 = document.getElementById('seg-3');
+const passText = document.getElementById('pass-text');
+
+passInput.addEventListener('input', () => {
+  const val = passInput.value;
+  
+  if (val.length === 0) {
+    passContainer.style.display = 'none';
+    return;
+  }
+  
+  passContainer.style.display = 'block';
+
+  const hasLower = /[a-z]/.test(val);
+  const hasUpper = /[A-Z]/.test(val);
+  const hasNumber = /[0-9]/.test(val);
+  const hasSymbol = /[^A-Za-z0-9]/.test(val);
+  const isLongEnough = val.length >= 8;
+
+  let score = 0;
+  if (hasLower) score++;
+  if (hasUpper) score++;
+  if (hasNumber) score++;
+  if (hasSymbol) score++;
+  
+  seg1.style.background = 'var(--line)';
+  seg2.style.background = 'var(--line)';
+  seg3.style.background = 'var(--line)';
+
+  if (!isLongEnough) {
+    seg1.style.background = 'var(--bad)';
+    passText.textContent = 'Too short (min 8 characters)';
+    passText.style.color = 'var(--bad)';
+    return;
+  }
+
+  if (score <= 1) {
+    seg1.style.background = 'var(--bad)';
+    passText.textContent = 'Weak';
+    passText.style.color = 'var(--bad)';
+  } else if (score === 2 || score === 3) {
+    seg1.style.background = 'var(--navy)';
+    seg2.style.background = 'var(--navy)';
+    passText.textContent = 'Medium';
+    passText.style.color = 'var(--navy)';
+  } else if (score === 4) {
+    seg1.style.background = 'var(--amber)';
+    seg2.style.background = 'var(--amber)';
+    seg3.style.background = 'var(--amber)';
+    passText.textContent = 'Strong';
+    passText.style.color = 'var(--amber)';
+  }
+});
+
+// --- Initialize ---
 (async () => {
   try {
-    currentUser = await apiJson('/auth/me');
+    const me = await apiJson('/auth/me');
+    isAdmin = me.role === 'Administrator';
     
-    // Double check the user is an admin (though the backend will block them anyway)
-    if (currentUser.role !== 'Administrator') {
-      toast('Administrator access required.', 'error');
-      window.location.href = '/dashboard';
-      return;
+    if (isAdmin) {
+      document.getElementById('btn-add').style.display = 'block';
+      document.getElementById('th-actions').style.display = 'table-cell';
     }
     
-    document.getElementById('btn-add').style.display = 'block';
-    document.getElementById('th-actions').style.display = 'table-cell';
-    
     await loadUsers();
-  } catch (ex) {
-    toast(ex.message, 'error');
-  }
+  } catch (ex) { toast(ex.message, 'error'); }
 })();
 
-// 2. Fetch and Render Users
 async function loadUsers() {
   try {
     users = await apiJson('/users');
     const tbody = document.querySelector('#users-table tbody');
     
-    if (!users || !users.length) {
+    if (!users.length) {
       tbody.innerHTML = '<tr><td colspan="5" class="muted" style="text-align: center; padding: 24px;">No users found.</td></tr>';
       return;
     }
 
     tbody.innerHTML = users.map(u => {
-      // Highlight your own account so you don't accidentally delete yourself
-      const isMe = u.user_id === currentUser.user_id;
-      
+      // Determine button based on current status
+      const actionBtn = u.is_active 
+        ? `<button class="btn link small danger" onclick="toggleUserStatus(${u.user_id}, false)">Deactivate</button>`
+        : `<button class="btn link small" style="color: var(--ok);" onclick="toggleUserStatus(${u.user_id}, true)">Reactivate</button>`;
+
       return `
       <tr>
-        <td style="font-weight: 500;">
-          ${u.full_name} ${isMe ? '<span class="badge" style="margin-left: 8px; background: var(--navy); color: white;">You</span>' : ''}
-        </td>
+        <td style="font-weight: 500;">${u.full_name}</td>
         <td class="muted">${u.username}</td>
-        <td><span class="badge">${u.role}</span></td>
-        <td class="r">
-          <span class="badge" style="background: ${u.is_active ? 'var(--ok-soft)' : 'var(--surface-2)'}; color: ${u.is_active ? 'var(--ok)' : 'var(--muted)'};">
-            ${u.is_active ? 'Active' : 'Inactive'}
-          </span>
+        <td><span class="tag">${u.role}</span></td>
+        <td class="r" style="color: ${u.is_active ? 'var(--ok)' : 'var(--bad)'}; font-weight: 500;">
+          ${u.is_active ? 'Active' : 'Inactive'}
         </td>
-        <td class="r">
+        ${isAdmin ? `<td class="r">
           <button class="btn link small" onclick="editUser(${u.user_id})">Edit</button>
-          ${isMe ? '' : `<button class="btn link small danger" onclick="deactivateUser(${u.user_id})">Deactivate</button>`}
-        </td>
+          ${actionBtn}
+        </td>` : ''}
       </tr>
     `}).join('');
-  } catch (ex) {
-    toast(ex.message, 'error');
-  }
+  } catch (ex) { toast(ex.message, 'error'); }
 }
 
-// 3. Modal Logic
 function openModal(user = null) {
   document.getElementById('modal-title').textContent = user ? 'Edit User' : 'Add User';
   document.getElementById('entity-id').value = user ? user.user_id : '';
   document.getElementById('f-name').value = user ? user.full_name : '';
   document.getElementById('f-user').value = user ? user.username : '';
-  document.getElementById('f-pass').value = ''; // Always blank for security
+  document.getElementById('f-pass').value = '';
   document.getElementById('f-role').value = user ? user.role : 'Dispatcher';
   document.getElementById('f-active').checked = user ? user.is_active : true;
   
-  // Password is only required for NEW users. When editing, leaving it blank keeps the old one.
-  document.getElementById('f-pass').required = !user;
-  
-  // If editing yourself, disable the role and active toggles so you don't lock yourself out
-  const isMe = user && user.user_id === currentUser.user_id;
-  document.getElementById('f-role').disabled = isMe;
-  document.getElementById('f-active').disabled = isMe;
-  
+  passContainer.style.display = 'none';
   document.getElementById('modal').style.display = 'flex';
 }
 
@@ -90,61 +130,74 @@ function editUser(id) {
   if (u) openModal(u);
 }
 
-// 4. Deactivate User (The backend uses DELETE for this)
-async function deactivateUser(id) {
-  if (!confirm('Deactivate this user? They will no longer be able to log in.')) return;
-  
+// --- New Function: Reactivate / Deactivate ---
+async function toggleUserStatus(id, makeActive) {
+  const action = makeActive ? 'reactivate' : 'deactivate';
+  if (!confirm(`Are you sure you want to ${action} this user?`)) return;
+
+  const user = users.find(u => u.user_id === id);
+  if (!user) return;
+
+  // We send the full payload but WITHOUT the password, so it stays the same
+  const payload = {
+    full_name: user.full_name,
+    username: user.username,
+    role: user.role,
+    is_active: makeActive
+  };
+
   try {
-    await apiFetch(`/users/${id}`, { method: 'DELETE' });
-    toast('User deactivated', 'ok');
-    loadUsers(); // Reload the table
-  } catch (ex) {
-    toast(ex.message, 'error');
-  }
+    await apiJson(`/users/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+    toast(`User ${makeActive ? 'reactivated' : 'deactivated'}`, 'ok');
+    loadUsers(); // Refresh the table
+  } catch (ex) { toast(ex.message, 'error'); }
 }
 
-// 5. Save User (Create or Update)
 document.getElementById('entity-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  
   const id = document.getElementById('entity-id').value;
-  const password = document.getElementById('f-pass').value;
-  
-  // Build the payload exactly as the Pydantic schema expects
+  const pass = document.getElementById('f-pass').value;
+
+  if (!id && !pass) {
+    return toast('Password is required for new users', 'error');
+  }
+
+  if (pass) {
+    const hasLower = /[a-z]/.test(pass);
+    const hasUpper = /[A-Z]/.test(pass);
+    const hasNumber = /[0-9]/.test(pass);
+    const hasSymbol = /[^A-Za-z0-9]/.test(pass);
+    const isLongEnough = pass.length >= 8;
+
+    let score = 0;
+    if (hasLower) score++;
+    if (hasUpper) score++;
+    if (hasNumber) score++;
+    if (hasSymbol) score++;
+
+    if (!isLongEnough || score < 2) {
+      return toast('Password is too weak. Use at least 8 characters with a mix of letters, numbers, and symbols.', 'error');
+    }
+  }
+
   const payload = {
     full_name: document.getElementById('f-name').value,
     username: document.getElementById('f-user').value,
     role: document.getElementById('f-role').value,
-    is_active: document.getElementById('f-active').checked
+    is_active: document.getElementById('f-active').checked,
   };
-  
-  // Only include the password if it was typed in
-  if (password) {
-    payload.password = password;
+
+  if (pass) {
+    payload.password = pass;
   }
 
   const method = id ? 'PUT' : 'POST';
   const url = id ? `/users/${id}` : '/users';
 
-  // For a PUT request, Pydantic's exclude_unset=True means it's safe to send the whole payload.
-  // If you only wanted to send changes, you would omit fields here, but sending everything is fine.
-
   try {
-    const response = await apiFetch(url, {
-      method: method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    
-    if (!response.ok) {
-      const err = await response.json();
-      throw new Error(err.detail || 'Failed to save user');
-    }
-    
-    toast(id ? 'User updated' : 'User created', 'ok');
+    await apiJson(url, { method, body: JSON.stringify(payload) });
+    toast('User saved', 'ok');
     closeModal();
     loadUsers();
-  } catch (ex) {
-    toast(ex.message, 'error');
-  }
+  } catch (ex) { toast(ex.message, 'error'); }
 });

@@ -38,7 +38,21 @@
       
       <label>Full Name <input type="text" id="f-name" required></label>
       <label>Username <input type="text" id="f-user" required></label>
-      <label>Password <input type="password" id="f-pass" placeholder="Leave blank to keep current"></label>
+      
+      <div style="display: grid; gap: 4px;">
+        <label>Password <input type="password" id="f-pass" placeholder="Leave blank to keep current"></label>
+        
+        <!-- Password Strength Indicator -->
+        <div id="pass-strength-container" style="display: none; margin-top: 4px;">
+          <div style="display: flex; gap: 4px; height: 6px; margin-bottom: 4px;">
+            <div class="pass-segment" id="seg-1" style="flex: 1; border-radius: 3px; background: var(--line); transition: background 0.3s;"></div>
+            <div class="pass-segment" id="seg-2" style="flex: 1; border-radius: 3px; background: var(--line); transition: background 0.3s;"></div>
+            <div class="pass-segment" id="seg-3" style="flex: 1; border-radius: 3px; background: var(--line); transition: background 0.3s;"></div>
+          </div>
+          <span id="pass-text" style="font-size: 0.75rem; color: var(--muted);">Enter a password</span>
+        </div>
+      </div>
+
       <label>Role 
         <select id="f-role">
           <option value="Dispatcher">Dispatcher</option>

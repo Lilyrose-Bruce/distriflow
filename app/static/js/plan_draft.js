@@ -2,6 +2,7 @@ let draftData = null;
 let originalStopOrder = [];
 let originalMetrics = {};
 let isDragging = false;
+let showLabels = true; // State for map labels
 
 // 1. Initialize
 const today = new Date().toISOString().split('T')[0];
@@ -15,14 +16,12 @@ async function loadDraft() {
   try {
     draftData = await apiJson('/plans/draft');
     
-    // If no draft exists, kick back to staging
     if (!draftData || !draftData.stops) {
         toast('No draft plan found. Please generate one from staging.', 'error');
         window.location.href = '/staging';
         return;
     }
 
-    // Store original state for the "Reset" button
     if (originalStopOrder.length === 0) {
       originalStopOrder = draftData.stops.map(s => s.customer_id);
       originalMetrics = { ...draftData.metrics };
@@ -45,7 +44,6 @@ async function loadDraft() {
 function renderStops() {
   const list = document.getElementById('stops-list');
   
-  // We use customer_id as the unique identifier because it's always present
   list.innerHTML = draftData.stops.map((s, i) => `
     <li class="stop-item" draggable="true" data-id="${s.customer_id}" data-index="${i}"
         style="display: flex; align-items: center; gap: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; background: var(--surface); cursor: grab;">
@@ -75,8 +73,6 @@ function renderStops() {
 // 3. Render Loading Plan (Reverse Order)
 function renderLoadingPlan() {
   const container = document.getElementById('loading-list');
-  
-  // Reverse the stops to match LIFO loading
   const reversedStops = [...draftData.stops].reverse();
   
   container.innerHTML = reversedStops.map((s, i) => `
@@ -96,7 +92,6 @@ function renderMetrics() {
   const m = draftData.metrics;
   const orig = originalMetrics;
   
-  // Calculate differences based on your EXACT backend field names
   const distDiff = m.total_distance_km - orig.total_distance_km;
   const timeDiff = m.total_travel_minutes - orig.total_travel_minutes;
   
@@ -119,11 +114,10 @@ function renderMetrics() {
     </tr>
   `;
 
-  // Alert Box & Reset Button
   const alertBox = document.getElementById('metric-alert');
   const btnReset = document.getElementById('btn-reset');
   
-  if (Math.abs(distDiff) < 0.1 && Math.abs(timeDiff) < 1) { // Basically unchanged
+  if (Math.abs(distDiff) < 0.1 && Math.abs(timeDiff) < 1) {
     alertBox.innerHTML = 'Matches the original plan. Drag a stop to try a different order.';
     btnReset.disabled = true;
   } else {
@@ -172,9 +166,7 @@ function attachDragEvents() {
         item.parentNode.insertBefore(draggingItem, item);
       }
       
-      // Ensure we extract and parse the stop_id as a Number
       const newOrder = [...document.querySelectorAll('.stop-item')].map(li => Number(li.dataset.id));
-      
       await saveNewOrder(newOrder);
     });
   });
@@ -186,7 +178,6 @@ async function moveStop(index, direction) {
   const targetIndex = index + direction;
   if (targetIndex < 0 || targetIndex >= items.length) return;
   
-  // Swap in array
   const temp = draftData.stops[index];
   draftData.stops[index] = draftData.stops[targetIndex];
   draftData.stops[targetIndex] = temp;
@@ -200,12 +191,11 @@ async function saveNewOrder(newStopIds) {
   try {
     document.getElementById('stops-list').style.opacity = '0.5';
     
-    // We send customer_ids now
     const response = await fetch('/plans/draft/reorder', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ stop_ids: newStopIds }) // Pydantic schema still calls it stop_ids, but we pass customer_ids
+      body: JSON.stringify({ stop_ids: newStopIds })
     });
     
     if (!response.ok) {
@@ -232,23 +222,64 @@ async function resetToOriginal() {
   await saveNewOrder(originalStopOrder);
 }
 
-// 9. Route Sketch (Real Maps using Leaflet)
+// 9. Route Sketch (Real Maps using Leaflet & OSRM)
 let mapOriginal = null;
 let mapChanged = null;
 let layerOriginal = null;
 let layerChanged = null;
 
+// Toggle Labels function
+window.toggleMapLabels = function() {
+  showLabels = !showLabels;
+  renderRouteSketch();
+};
+
+const depotIcon = L.icon({
+    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowSize: [41, 41]
+});
+
+const customerIcon = L.icon({
+    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowSize: [41, 41]
+});
+
+async function drawRealRoute(coords, layer, color, weight, dashArray) {
+  const osrmCoords = coords.map(c => `${c[1]},${c[0]}`).join(';');
+  const url = `https://router.project-osrm.org/route/v1/driving/${osrmCoords}?geometries=geojson&overview=full`;
+
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    
+    if (data.code === 'Ok' && data.routes.length > 0) {
+      const roadCoords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      L.polyline(roadCoords, { color: color, weight: weight, dashArray: dashArray }).addTo(layer);
+    } else {
+      L.polyline(coords, { color: color, weight: weight, dashArray: dashArray }).addTo(layer);
+    }
+  } catch (e) {
+    console.warn("Could not fetch road geometry, using straight lines.");
+    L.polyline(coords, { color: color, weight: weight, dashArray: dashArray }).addTo(layer);
+  }
+}
+
 function renderRouteSketch() {
   const stops = draftData.stops;
   if (stops.length === 0) return;
 
-  // Depot coordinates
-  const depotLat = draftData.depot_latitude || -1.286389;
-  const depotLng = draftData.depot_longitude || 36.817223;
+  const depotLat = draftData.depot_latitude || -1.283630;
+  const depotLng = draftData.depot_longitude || 37.118840;
   const depotPoint = [depotLat, depotLng];
 
-  // Build coordinate arrays for both maps
-  // Original: Depot -> originalStopOrder -> Depot
   const originalCoords = [depotPoint];
   originalStopOrder.forEach(id => {
     const stop = stops.find(s => s.customer_id === id);
@@ -256,64 +287,57 @@ function renderRouteSketch() {
   });
   originalCoords.push(depotPoint);
 
-  // Changed: Depot -> current stops order -> Depot
   const changedCoords = [depotPoint];
   stops.forEach(s => {
     changedCoords.push([parseFloat(s.latitude), parseFloat(s.longitude)]);
   });
   changedCoords.push(depotPoint);
 
-  // Initialize maps if they don't exist yet
   if (!mapOriginal) {
     mapOriginal = L.map('map-original').setView(depotPoint, 8);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(mapOriginal);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapOriginal);
   }
 
   if (!mapChanged) {
     mapChanged = L.map('map-changed').setView(depotPoint, 8);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(mapChanged);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapChanged);
   }
 
-  // Clear existing lines and markers
   if (layerOriginal) mapOriginal.removeLayer(layerOriginal);
   if (layerChanged) mapChanged.removeLayer(layerChanged);
-
-  // Draw Original Route (Gray line)
-  layerOriginal = L.layerGroup().addTo(mapOriginal);
-  L.polyline(originalCoords, { color: '#5B6478', weight: 3, dashArray: '5, 10' }).addTo(layerOriginal);
   
-  // Draw Changed Route (Navy line)
+  layerOriginal = L.layerGroup().addTo(mapOriginal);
   layerChanged = L.layerGroup().addTo(mapChanged);
-  L.polyline(changedCoords, { color: '#1E2761', weight: 4 }).addTo(layerChanged);
 
-  // Add Markers to Original Map
-  L.marker(depotPoint).addTo(layerOriginal).bindPopup('Depot');
+  // Draw actual roads
+  drawRealRoute(originalCoords, layerOriginal, '#5B6478', 4, '5, 10');
+  drawRealRoute(changedCoords, layerChanged, '#1E2761', 5, null);
+
+  // Helper to add markers conditionally based on showLabels state
+  const addMarker = (layer, point, icon, label, popupText) => {
+    const marker = L.marker(point, { icon: icon }).addTo(layer);
+    if (popupText) marker.bindPopup(popupText);
+    if (showLabels) {
+      marker.bindTooltip(label, { permanent: true, direction: 'top', className: 'custom-tooltip' });
+    }
+  };
+
+  // Original Markers
+  addMarker(layerOriginal, depotPoint, depotIcon, "DEPOT", "Depot");
   originalStopOrder.forEach((id, i) => {
     const stop = stops.find(s => s.customer_id === id);
-    if (stop) {
-      L.marker([stop.latitude, stop.longitude])
-        .addTo(layerOriginal)
-        .bindPopup(`${i + 1}. ${stop.customer_name}`);
-    }
+    if (stop) addMarker(layerOriginal, [stop.latitude, stop.longitude], customerIcon, `${i + 1}. ${stop.customer_name}`, `Stop ${i + 1}: ${stop.customer_name}`);
   });
 
-  // Add Markers to Changed Map
-  L.marker(depotPoint).addTo(layerChanged).bindPopup('Depot');
+  // Changed Markers
+  addMarker(layerChanged, depotPoint, depotIcon, "DEPOT", "Depot");
   stops.forEach((s, i) => {
-    L.marker([s.latitude, s.longitude])
-      .addTo(layerChanged)
-      .bindPopup(`${i + 1}. ${s.customer_name}`);
+    addMarker(layerChanged, [s.latitude, s.longitude], customerIcon, `${i + 1}. ${s.customer_name}`, `Stop ${i + 1}: ${s.customer_name}`);
   });
 
-  // Auto-zoom both maps to fit their routes
   mapOriginal.fitBounds(L.latLngBounds(originalCoords), { padding: [30, 30] });
   mapChanged.fitBounds(L.latLngBounds(changedCoords), { padding: [30, 30] });
 
-  // Fix for Leaflet rendering issues inside CSS grids
   setTimeout(() => {
     mapOriginal.invalidateSize();
     mapChanged.invalidateSize();
@@ -336,7 +360,7 @@ async function approvePlan() {
   try {
     const plan = await apiJson('/plans/approve', { 
         method: 'POST',
-        body: JSON.stringify({ delivery_date: dateInput }) // Send the selected date
+        body: JSON.stringify({ delivery_date: dateInput })
     });
     
     toast('Plan approved successfully!', 'ok');

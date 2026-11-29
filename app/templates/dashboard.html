@@ -12,7 +12,7 @@
   </div>
 </div>
 
-<!-- Top Row: KPI Tiles (Refined) -->
+<!-- Top Row: KPI Tiles -->
 <div class="tiles" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 24px;">
   <div class="tile" style="border-left: 4px solid var(--amber);">
     <span class="label">Active Deliveries Today</span>
@@ -55,10 +55,15 @@
 
   <!-- Right: Donut Chart -->
   <div class="card">
-    <h2 style="margin-bottom: 16px;">Plan Status</h2>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <h2 style="margin: 0;">Plan Status</h2>
+      <span id="donut-range-label" style="font-size: 0.75rem; color: var(--muted); background: var(--surface-2); padding: 4px 8px; border-radius: 4px;">Last 7 Days</span>
+    </div>
+    
     <div style="height: 200px; position: relative; display: flex; justify-content: center;">
       <canvas id="fleetDonut"></canvas>
     </div>
+    
     <div class="legend" style="justify-content: center; margin-top: 16px; gap: 16px;">
       <span><i style="background: #1E2761;"></i> Approved</span>
       <span><i style="background: #E8A93B;"></i> In Transit</span>

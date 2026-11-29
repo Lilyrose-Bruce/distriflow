@@ -3,7 +3,7 @@ let isAdmin = false;
 
 // Helper: Convert "08:30" to 510 (minutes)
 function timeToMinutes(timeStr) {
-  if (!timeStr) return 480; // Default to 08:00 if empty
+  if (!timeStr) return 480;
   const [hours, minutes] = timeStr.split(':').map(Number);
   return (hours * 60) + minutes;
 }
@@ -62,7 +62,6 @@ function openModal(customer = null) {
   document.getElementById('f-town').value = customer ? customer.town : '';
   document.getElementById('f-phone').value = customer ? customer.phone : '';
   
-  // Format existing integer minutes back to HH:MM for the input
   document.getElementById('f-open').value = customer ? minutesToTime(customer.open_time) : '08:00';
   document.getElementById('f-close').value = customer ? minutesToTime(customer.close_time) : '17:00';
   
@@ -93,19 +92,37 @@ document.getElementById('entity-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('entity-id').value;
   
-  // Read the raw HH:MM string values
+  const name = document.getElementById('f-name').value.trim();
+  const town = document.getElementById('f-town').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
   const rawOpen = document.getElementById('f-open').value;
   const rawClose = document.getElementById('f-close').value;
+  const lat = parseFloat(document.getElementById('f-lat').value);
+  const lng = parseFloat(document.getElementById('f-lng').value);
+
+  // --- Validation Checks ---
+  if (!name || !town || !phone) {
+    return toast('Please fill in all required fields', 'error');
+  }
+  if (isNaN(lat) || isNaN(lng)) {
+    return toast('Please enter valid coordinates', 'error');
+  }
+
+  const openMins = timeToMinutes(rawOpen);
+  const closeMins = timeToMinutes(rawClose);
+
+  if (closeMins <= openMins) {
+    return toast('Closing time must be after opening time', 'error');
+  }
 
   const payload = {
-    customer_name: document.getElementById('f-name').value,
-    town: document.getElementById('f-town').value,
-    phone: document.getElementById('f-phone').value,
-    // Convert the time strings to integer minutes for the backend
-    open_time: timeToMinutes(rawOpen),
-    close_time: timeToMinutes(rawClose),
-    latitude: parseFloat(document.getElementById('f-lat').value),
-    longitude: parseFloat(document.getElementById('f-lng').value)
+    customer_name: name,
+    town: town,
+    phone: phone,
+    open_time: openMins,
+    close_time: closeMins,
+    latitude: lat,
+    longitude: lng
   };
 
   const method = id ? 'PUT' : 'POST';

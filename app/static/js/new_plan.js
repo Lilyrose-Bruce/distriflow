@@ -54,7 +54,6 @@ fileInput.addEventListener('change', (e) => {
   if (e.target.files.length) handleFileSelect(e.target.files[0]);
 });
 
-// Drag and drop events
 dropZone.addEventListener('dragover', (e) => {
   e.preventDefault();
   dropZone.classList.add('drag-over');
@@ -68,33 +67,38 @@ dropZone.addEventListener('drop', (e) => {
   if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0]);
 });
 
-// 4. "Use example orders" button
-document.getElementById('btn-example').addEventListener('click', () => {
-  const csvContent = "Customer,Product,Quantity,Unit weight (kg),Total weight (kg)\n" +
-                     "Mwangi Hardware,MDF board 18mm,40,25,1000\n" +
-                     "Njeri Building Supplies,Laminated door,30,18,540\n" +
-                     "Otieno Timber Mart,Door frame,60,12,720";
-                     
-  const blob = new Blob([csvContent], { type: 'text/csv' });
-  const file = new File([blob], "example-orders.csv", { type: 'text/csv' });
-  
-  handleFileSelect(file);
-  toast('Example orders loaded', 'ok');
+// 4. "Download Excel Template" Button
+document.getElementById('btn-download-template').addEventListener('click', () => {
+  // Define the data: Header row + Sample rows
+  const ws_data = [
+    ["Customer", "Product", "Quantity", "Unit weight (kg)", "Total weight (kg)"],
+    ["Mwangi Hardware", "MDF board 18mm", 40, 25, 1000],
+    ["Njeri Building Supplies", "Laminated door", 30, 18, 540],
+    ["Otieno Timber Mart", "Door frame", 60, 12, 720]
+  ];
+
+  // Create a worksheet
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+  // Set column widths so they are readable in Excel
+  ws['!cols'] = [
+    { wch: 25 }, // Customer
+    { wch: 25 }, // Product
+    { wch: 10 }, // Quantity
+    { wch: 15 }, // Unit weight
+    { wch: 18 }  // Total weight
+  ];
+
+  // Create a new workbook and append the worksheet
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Orders");
+
+  // Trigger the download
+  XLSX.writeFile(wb, "DistriFlow_Order_Template.xlsx");
+  toast('Template downloaded', 'ok');
 });
 
-// 5. "Copy example file" button
-document.getElementById('btn-copy')?.addEventListener('click', () => {
-  const text = `Customer,Product,Quantity,Unit weight (kg),Total weight (kg)
-Mwangi Hardware,MDF board 18mm,40,25,1000
-Njeri Building Supplies,Laminated door,30,18,540
-Otieno Timber Mart,Door frame,60,12,720`;
-  
-  navigator.clipboard.writeText(text).then(() => {
-    toast('Copied to clipboard', 'ok');
-  });
-});
-
-// 6. Upload Action
+// 5. Upload Action
 btnUpload.addEventListener('click', async () => {
   const truckId = document.getElementById('truck-select').value;
   
@@ -117,7 +121,6 @@ btnUpload.addEventListener('click', async () => {
   try {
     await apiJson('/staging/upload', { method: 'POST', body: fd });
     toast('File uploaded successfully', 'ok');
-    // Redirect to the staging table view
     window.location.href = '/staging';
   } catch (ex) {
     toast(ex.message, 'error');
@@ -126,7 +129,7 @@ btnUpload.addEventListener('click', async () => {
   }
 });
 
-// 7. Cancel Action
+// 6. Cancel Action
 document.getElementById('btn-cancel').addEventListener('click', async () => {
   if (!confirm('Clear staging and start over?')) return;
   try {
