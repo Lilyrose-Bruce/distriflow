@@ -186,7 +186,7 @@ class Optimizer:
         manager = pywrapcp.RoutingIndexManager(node_count, 1, 0)   # 1 truck, depot = node 0
         routing = pywrapcp.RoutingModel(manager)
 
-        # What we want to make small: the total distance driven
+        # What we want to make the total distance driven small
         def distance_callback(from_index, to_index):
             return int(round(distances_m[manager.IndexToNode(from_index)][manager.IndexToNode(to_index)]))
 
@@ -200,7 +200,7 @@ class Optimizer:
         demand_index = routing.RegisterUnaryTransitCallback(demand_callback)
         routing.AddDimensionWithVehicleCapacity(demand_index, 0, [capacity_g], True, "Capacity")
 
-        # Opening hours rule (only when use_windows is True)
+        # Opening hours rule (only if use_windows is True). The depot has no limit, but every customer does.
         if use_windows:
             def time_callback(from_index, to_index):
                 from_node = manager.IndexToNode(from_index)

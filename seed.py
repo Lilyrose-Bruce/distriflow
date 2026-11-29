@@ -44,7 +44,7 @@ def seed():
                                 longitude=lng, open_time=opens, close_time=closes))
         db.commit()
         print("Seed complete.")
-        print("  Administrator -> username: admin       password: Admin@1234")
+        print(f"  Administrator -> username: admin       password: Admin@1234, passwordhash: {hash_password('Lily@1234')}")
         print("  Dispatcher    -> username: dispatcher  password: Dispatch@1234")
     finally:
         db.close()

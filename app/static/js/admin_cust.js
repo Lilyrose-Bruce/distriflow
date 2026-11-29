@@ -1,16 +1,33 @@
 let customers = [];
 let isAdmin = false;
 
+// Helper: Convert "08:30" to 510 (minutes)
+function timeToMinutes(timeStr) {
+  if (!timeStr) return 480; // Default to 08:00 if empty
+  const [hours, minutes] = timeStr.split(':').map(Number);
+  return (hours * 60) + minutes;
+}
+
+// Helper: Convert 510 back to "08:30"
+function minutesToTime(minutes) {
+  if (minutes === null || minutes === undefined) return '08:00';
+  const h = Math.floor(minutes / 60).toString().padStart(2, '0');
+  const m = (minutes % 60).toString().padStart(2, '0');
+  return `${h}:${m}`;
+}
+
 (async () => {
-  const me = await apiJson('/auth/me');
-  isAdmin = me.role === 'Administrator';
-  
-  if (isAdmin) {
-    document.getElementById('btn-add').style.display = 'block';
-    document.getElementById('th-actions').style.display = 'table-cell';
-  }
-  
-  await loadCustomers();
+  try {
+    const me = await apiJson('/auth/me');
+    isAdmin = me.role === 'Administrator';
+    
+    if (isAdmin) {
+      document.getElementById('btn-add').style.display = 'block';
+      document.getElementById('th-actions').style.display = 'table-cell';
+    }
+    
+    await loadCustomers();
+  } catch (ex) { toast(ex.message, 'error'); }
 })();
 
 async function loadCustomers() {
@@ -28,7 +45,7 @@ async function loadCustomers() {
         <td style="font-weight: 500;">${c.customer_name}</td>
         <td class="muted">${c.town}</td>
         <td class="muted">${c.phone || '-'}</td>
-        <td class="r">${c.open_time} - ${c.close_time}</td>
+        <td class="r">${minutesToTime(c.open_time)} - ${minutesToTime(c.close_time)}</td>
         ${isAdmin ? `<td class="r">
           <button class="btn link small" onclick="editCustomer(${c.customer_id})">Edit</button>
           <button class="btn link small danger" onclick="deleteCustomer(${c.customer_id})">Delete</button>
@@ -44,8 +61,11 @@ function openModal(customer = null) {
   document.getElementById('f-name').value = customer ? customer.customer_name : '';
   document.getElementById('f-town').value = customer ? customer.town : '';
   document.getElementById('f-phone').value = customer ? customer.phone : '';
-  document.getElementById('f-open').value = customer ? customer.open_time : '08:00';
-  document.getElementById('f-close').value = customer ? customer.close_time : '17:00';
+  
+  // Format existing integer minutes back to HH:MM for the input
+  document.getElementById('f-open').value = customer ? minutesToTime(customer.open_time) : '08:00';
+  document.getElementById('f-close').value = customer ? minutesToTime(customer.close_time) : '17:00';
+  
   document.getElementById('f-lat').value = customer ? customer.latitude : '';
   document.getElementById('f-lng').value = customer ? customer.longitude : '';
   document.getElementById('modal').style.display = 'flex';
@@ -72,12 +92,18 @@ async function deleteCustomer(id) {
 document.getElementById('entity-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('entity-id').value;
+  
+  // Read the raw HH:MM string values
+  const rawOpen = document.getElementById('f-open').value;
+  const rawClose = document.getElementById('f-close').value;
+
   const payload = {
     customer_name: document.getElementById('f-name').value,
     town: document.getElementById('f-town').value,
     phone: document.getElementById('f-phone').value,
-    open_time: document.getElementById('f-open').value,
-    close_time: document.getElementById('f-close').value,
+    // Convert the time strings to integer minutes for the backend
+    open_time: timeToMinutes(rawOpen),
+    close_time: timeToMinutes(rawClose),
     latitude: parseFloat(document.getElementById('f-lat').value),
     longitude: parseFloat(document.getElementById('f-lng').value)
   };
