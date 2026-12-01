@@ -194,3 +194,67 @@ def update_plan_status(
     db.commit()
     db.refresh(plan)
     return plan
+
+
+@router.get("/{plan_id}/export")
+def export_plan_csv(
+    plan_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_dispatcher),
+):
+    """Download an approved plan as a CSV file."""
+    plan = db.query(DeliveryPlan).filter(DeliveryPlan.plan_id == plan_id).first()
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan not found.")
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Header
+    writer.writerow(["DISTRIFLOW DELIVERY PLAN"])
+    writer.writerow(["Plan ID", f"#{plan.plan_id}"])
+    writer.writerow(["Delivery Date", plan.delivery_date.isoformat()])
+    writer.writerow(["Truck", plan.truck.license_plate if plan.truck else "Unknown"])
+    writer.writerow(["Status", plan.status.upper()])
+    writer.writerow(["Total Distance", f"{round(plan.total_distance / 1000, 1)} km"])
+    writer.writerow([]) # Empty line
+    
+    # Section 1: Delivery Sequence
+    writer.writerow(["=== DELIVERY SEQUENCE ==="])
+    writer.writerow(["Stop #", "Customer ID", "Items", "Total Weight (kg)"])
+    
+    # Sort stops by sequence
+    sorted_stops = sorted(plan.stops, key=lambda s: s.stop_sequence)
+    for stop in sorted_stops:
+        items_str = "; ".join([f"{item.quantity}x {item.product}" for item in stop.items])
+        writer.writerow([
+            stop.stop_sequence, 
+            stop.customer_id, 
+            items_str, 
+            round(sum(item.total_weight for item in stop.items), 2)
+        ])
+        
+    writer.writerow([]) # Empty line
+    
+    # Section 2: Loading Plan (Reverse Order)
+    writer.writerow(["=== LOADING PLAN (LIFO - Load last stop first) ==="])
+    writer.writerow(["Load #", "Delivery Stop #", "Customer ID", "Items"])
+    
+    load_no = 1
+    for stop in reversed(sorted_stops):
+        items_str = "; ".join([f"{item.quantity}x {item.product}" for item in stop.items])
+        writer.writerow([
+            load_no, 
+            stop.stop_sequence, 
+            stop.customer_id, 
+            items_str
+        ])
+        load_no += 1
+
+    # Prepare the response
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=DistriFlow_Plan_{plan_id}.csv"}
+    )

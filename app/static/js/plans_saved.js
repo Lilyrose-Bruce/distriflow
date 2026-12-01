@@ -13,7 +13,6 @@ let allPlans = [];
 // 2. Fetch all plans
 async function loadPlans() {
   try {
-    // We use the existing GET /plans endpoint from your backend
     allPlans = await apiJson('/plans/list');
     applyFilters();
   } catch (ex) {
@@ -28,15 +27,9 @@ function applyFilters() {
   const statusVal = document.getElementById('filter-status').value;
 
   const filtered = allPlans.filter(p => {
-    // Plan ID filter
     if (searchVal && !p.plan_id.toString().includes(searchVal)) return false;
-    
-    // Date filter
     if (dateVal && p.delivery_date !== dateVal) return false;
-    
-    // Status filter
     if (statusVal && p.status !== statusVal) return false;
-    
     return true;
   });
 
@@ -61,7 +54,6 @@ function renderTable(plans) {
 
   tbody.innerHTML = plans.map(p => {
     // Status styles
-    let badgeClass = 'badge';
     let badgeStyle = '';
     if (p.status === 'approved') badgeStyle = 'background: var(--surface-2); color: var(--navy);';
     if (p.status === 'in_progress') badgeStyle = 'background: var(--amber-soft); color: var(--amber);';
@@ -89,7 +81,7 @@ function renderTable(plans) {
           </select>
         </td>
         <td class="r">
-          <a href="/plans/${p.plan_id}/export" class="btn small" style="text-decoration: none;">Download CSV</a>
+          <button class="btn small" onclick="downloadCSV(${p.plan_id}, this)" style="text-decoration: none;">Download CSV</button>
         </td>
       </tr>
       
@@ -104,7 +96,7 @@ function renderTable(plans) {
               <ul style="list-style: none; padding: 0; margin: 0; font-size: 0.9rem;">
                 ${(p.stops || []).map(s => `
                   <li style="margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 8px;">
-                    <strong>Stop ${s.stop_sequence}:</strong> ${s.customer_id} 
+                    <strong>Stop ${s.stop_sequence}:</strong> Customer #${s.customer_id} 
                     <span class="muted">(${s.items.length} items)</span>
                   </li>
                 `).join('')}
@@ -133,10 +125,13 @@ function renderTable(plans) {
 // 5. Toggle Details Expansion
 function toggleDetails(planId) {
   const row = document.getElementById(`details-row-${planId}`);
+  const btn = document.querySelector(`#plan-row-${planId} button`);
   if (row.style.display === 'none') {
     row.style.display = 'table-row';
+    btn.textContent = '▲';
   } else {
     row.style.display = 'none';
+    btn.textContent = '▼';
   }
 }
 
@@ -149,15 +144,29 @@ async function updateStatus(planId, newStatus) {
     });
     toast('Status updated', 'ok');
     
-    // Update local data without reloading the whole page
     const plan = allPlans.find(p => p.plan_id === planId);
     if (plan) plan.status = newStatus;
     
-    // Re-render to update the badge color
     applyFilters();
   } catch (ex) {
     toast(ex.message, 'error');
-    // Revert selection if it failed
     applyFilters();
   }
+}
+
+// 7. Download CSV Handler
+function downloadCSV(planId, btnElement) {
+  const originalText = btnElement.textContent;
+  btnElement.textContent = 'Downloading...';
+  btnElement.disabled = true;
+
+  // Trigger the download via the backend endpoint
+  window.location.href = `/plans/${planId}/export`;
+
+  // Reset button state after 2 seconds
+  setTimeout(() => {
+    btnElement.textContent = originalText;
+    btnElement.disabled = false;
+    toast('Download started', 'ok');
+  }, 2000);
 }
