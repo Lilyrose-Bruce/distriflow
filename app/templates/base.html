@@ -147,7 +147,6 @@
     </div>
 
     <nav class="sidebar-nav">
-      <!-- Everyone can see these -->
       <a href="/dashboard" class="sidebar-link {% if active == 'dashboard' %}active{% endif %}">
         <span class="text">Overview</span>
       </a>
@@ -157,19 +156,15 @@
       <a href="/plans/history" class="sidebar-link {% if active == 'saved' %}active{% endif %}">
         <span class="text">Saved Plans</span>
       </a>
-
-      <!-- Only Administrators can see these -->
-      {% if user_role == 'Administrator' %}
-        <a href="/admin/customers" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
-          <span class="text">Customers</span>
-        </a>
-        <a href="/admin/trucks" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
-          <span class="text">Trucks</span>
-        </a>
-        <a href="/admin/users" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
-          <span class="text">Users</span>
-        </a>
-      {% endif %}
+      <a href="/admin/customers" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
+        <span class="text">Customers</span>
+      </a>
+      <a href="/admin/trucks" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
+        <span class="text">Trucks</span>
+      </a>
+      <a href="/admin/users" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
+        <span class="text">Users</span>
+      </a>
     </nav>
 
     <div class="sidebar-footer">

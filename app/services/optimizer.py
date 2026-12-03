@@ -112,7 +112,7 @@ class Optimizer:
                 customer_id=customer.customer_id,
                 customer_name=customer.customer_name,
                 town=customer.town,
-                latitude=customer.latitude,      # <--- ADD THIS
+                latitude=customer.latitude,      
                 longitude=customer.longitude,
                 items=items,
                 stop_weight=round(sum(item.total_weight for item in items), 3),
