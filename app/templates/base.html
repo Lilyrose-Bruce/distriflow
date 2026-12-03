@@ -177,7 +177,7 @@
       </div>
       <button id="btn-logout" class="sidebar-toggle" style="background: var(--navy); border-color: var(--amber); color: var(--amber);">Log out</button>
       <button class="sidebar-toggle" onclick="toggleSidebar()">
-        <span id="toggle-icon">◀</span> <span class="text" id="toggle-text" style="margin-left: 6px;">Minimize</span>
+        <span class="text" id="toggle-text" style="margin-left: 6px;">Minimize</span>
       </button>
     </div>
   </aside>
@@ -196,7 +196,6 @@
 <script>
   // --- Sidebar Toggle Logic ---
   const sidebar = document.getElementById('sidebar');
-  const toggleIcon = document.getElementById('toggle-icon');
   const toggleText = document.getElementById('toggle-text');
 
   function toggleSidebar() {
@@ -206,6 +205,12 @@
     // Save state
     localStorage.setItem('sidebarCollapsed', isCollapsed);
     
+    // Update text
+    if (isCollapsed) {
+      toggleText.textContent = 'Expand';
+    } else {
+      toggleText.textContent = 'Minimize';
+    }
   }
 
   // Restore state on load
@@ -213,8 +218,7 @@
     const savedState = localStorage.getItem('sidebarCollapsed');
     if (savedState === 'true') {
       sidebar.classList.add('collapsed');
-      toggleIcon.textContent = '▶';
-      if (toggleText) toggleText.style.display = 'none';
+      toggleText.textContent = 'Expand';
     }
   });
 </script>
