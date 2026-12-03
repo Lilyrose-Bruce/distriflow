@@ -94,7 +94,6 @@
       font-weight: 600;
     }
 
-    .sidebar-link .icon { font-size: 1.1rem; width: 24px; text-align: center; flex-shrink: 0; }
     .sidebar-link .text { transition: opacity 0.15s; }
     .sidebar.collapsed .sidebar-link .text { opacity: 0; width: 0; overflow: hidden; }
 
@@ -147,6 +146,7 @@
     </div>
 
     <nav class="sidebar-nav">
+      <!-- Everyone can see these -->
       <a href="/dashboard" class="sidebar-link {% if active == 'dashboard' %}active{% endif %}">
         <span class="text">Overview</span>
       </a>
@@ -156,15 +156,19 @@
       <a href="/plans/history" class="sidebar-link {% if active == 'saved' %}active{% endif %}">
         <span class="text">Saved Plans</span>
       </a>
-      <a href="/admin/customers" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
-        <span class="text">Customers</span>
-      </a>
-      <a href="/admin/trucks" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
-        <span class="text">Trucks</span>
-      </a>
-      <a href="/admin/users" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
-        <span class="text">Users</span>
-      </a>
+
+      <!-- ONLY SHOW FOR ADMINISTRATORS -->
+      {% if user_role == 'Administrator' %}
+        <a href="/admin/customers" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
+          <span class="text">Customers</span>
+        </a>
+        <a href="/admin/trucks" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
+          <span class="text">Trucks</span>
+        </a>
+        <a href="/admin/users" class="sidebar-link {% if active == 'admin' %}active{% endif %}">
+          <span class="text">Users</span>
+        </a>
+      {% endif %}
     </nav>
 
     <div class="sidebar-footer">
