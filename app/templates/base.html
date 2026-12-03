@@ -206,14 +206,6 @@
     // Save state
     localStorage.setItem('sidebarCollapsed', isCollapsed);
     
-    // Update icons
-    if (isCollapsed) {
-      toggleIcon.textContent = '▶';
-      if (toggleText) toggleText.style.display = 'none';
-    } else {
-      toggleIcon.textContent = '◀';
-      if (toggleText) toggleText.style.display = 'inline';
-    }
   }
 
   // Restore state on load
