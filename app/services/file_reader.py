@@ -46,13 +46,13 @@ class RawRow:
     product: str
     quantity: str
     unit_weight: str
-    total_weight: str   # "" if the file has no total column or the cell is empty
+    total_weight: str   # if the file has no total column or the cell is empty
 
 
 def normalise_header(text: str) -> str:
     """'Unit weight (kg)' -> 'unit_weight',  'Customer Name' -> 'customer_name'."""
     name = text.strip().lower()
-    if "(" in name:                        # remove units such as "(kg)"
+    if "(" in name:     # remove units such as "(kg)"
         name = name.split("(")[0]
     name = name.replace("-", " ").replace("_", " ")
     return "_".join(name.split())

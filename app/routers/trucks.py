@@ -24,7 +24,7 @@ def list_trucks(active_only: bool = False, db: Session = Depends(get_db)):
     """Dispatchers use ?active_only=true to fill the 'select truck' dropdown."""
     query = db.query(Truck)
     if active_only:
-        query = query.filter(Truck.is_active == True)  # noqa: E712 (SQLAlchemy needs == here)
+        query = query.filter(Truck.is_active == True)  
     return query.order_by(Truck.truck_id).all()
 
 

@@ -1,7 +1,7 @@
 let users = [];
 let isAdmin = false;
 
-// --- Password Strength Logic ---
+// Password Strength Logic 
 const passInput = document.getElementById('f-pass');
 const passContainer = document.getElementById('pass-strength-container');
 const seg1 = document.getElementById('seg-1');
@@ -60,7 +60,7 @@ passInput.addEventListener('input', () => {
   }
 });
 
-// --- Initialize ---
+// Initialize 
 (async () => {
   try {
     const me = await apiJson('/auth/me');

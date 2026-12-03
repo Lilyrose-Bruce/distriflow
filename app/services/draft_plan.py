@@ -37,7 +37,7 @@ class DraftStop:
     leg_distance_km: float = 0.0     # driving from the previous stop (or the depot)
     leg_travel_minutes: float = 0.0
     arrival_minute: int = 0          # minutes after midnight
-    arrival_time: str = ""           # same, as HH:MM
+    arrival_time: str = ""           
     window_open: int = 0
     window_close: int = 0
     window_ok: bool = True           # False if service would start after the customer closes
@@ -76,11 +76,11 @@ class DraftPlan:
     original_metrics: PlanMetrics    # a copy of the first metrics. Sprint 3 compares against it.
     return_leg_distance_km: float = 0.0
     return_leg_travel_minutes: float = 0.0
-    finish_time: str = ""            # time back at the depot (HH:MM)
+    finish_time: str = ""            
     warnings: List[str] = field(default_factory=list)
     generation_seconds: float = 0.0
 
-    # Kept for Sprint 3 (re-ordering needs them, so OSRM is not called again).
+
     # They are NOT sent to the browser.
     node_customer_ids: List[int] = field(default_factory=list)       # index 0 = depot
     distance_matrix_m: List[List[float]] = field(default_factory=list)

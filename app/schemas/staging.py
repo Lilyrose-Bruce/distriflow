@@ -35,8 +35,8 @@ class StagingTruckOut(BaseModel):
 
 
 class StagingRowOut(BaseModel):
-    row_id: int                       # matches the row number in the uploaded file
-    source: str                       # "file" or "manual"
+    row_id: int                       
+    source: str                     
     customer_id: Optional[int]
     customer_name: str
     town: str
@@ -44,18 +44,18 @@ class StagingRowOut(BaseModel):
     quantity: Optional[int]
     unit_weight: Optional[float]
     total_weight: Optional[float]
-    status: str                       # "OK" or "Error"
+    status: str                      
     errors: List[str]
 
 
 class StagingOut(BaseModel):
     truck: Optional[StagingTruckOut]
     rows: List[StagingRowOut]
-    total_weight: float               # valid rows only
+    total_weight: float               
     capacity: float
     space_left: float
-    percent_used: float               # for the progress bar
+    percent_used: float               
     within_capacity: bool
     error_count: int
     can_generate: bool
-    messages: List[str]               # every problem, ready to show to the user
+    messages: List[str]              

@@ -1,4 +1,3 @@
-"""DELIVERY_PLAN table. Only APPROVED plans are ever saved here (Sprint 3)."""
 from datetime import date
 
 from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String

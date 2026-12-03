@@ -208,7 +208,7 @@ window.toast    = toast;
     return;
   }
 
-  // ---- We now know the user IS authenticated ----
+  // We now know the user IS authenticated 
 
   // If logged in and on login page → go to dashboard
   if (onLoginPage && user) {

@@ -82,12 +82,12 @@ def select_truck(
     store: SessionStore = Depends(get_session_store),
 ):
     """Select the truck for this plan. Its capacity is loaded from the database."""
-    truck = db.query(Truck).filter(Truck.truck_id == data.truck_id, Truck.is_active == True).first()  # noqa: E712
+    truck = db.query(Truck).filter(Truck.truck_id == data.truck_id, Truck.is_active == True).first()
     if truck is None:
         raise HTTPException(status_code=404, detail=f"Truck {data.truck_id} was not found or is not active.")
     session = store.get(user.user_id)
     session.staging.set_truck(truck)
-    session.draft = None                      # an old draft no longer matches
+    session.draft = None                 
     return staging_response(session)
 
 
@@ -104,7 +104,7 @@ def upload_order_file(
         raise HTTPException(status_code=400, detail="Select a truck before uploading an order file.")
 
     max_bytes = config.MAX_UPLOAD_MB * 1024 * 1024
-    content = file.file.read(max_bytes + 1)               # read one byte too many to detect "too big"
+    content = file.file.read(max_bytes + 1) # read one byte too many to detect "too big"
     if len(content) > max_bytes:
         raise HTTPException(status_code=413, detail=f"The file is larger than {config.MAX_UPLOAD_MB} MB.")
 
@@ -125,7 +125,7 @@ def upload_order_file(
         )
         for raw in raw_rows
     ]
-    session.staging.replace_rows(lines, build_lookup(db))   # also checks every row
+    session.staging.replace_rows(lines, build_lookup(db)) 
     session.draft = None
     return staging_response(session)
 

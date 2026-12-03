@@ -217,7 +217,7 @@ def export_plan_csv(
     writer.writerow(["Truck", plan.truck.license_plate if plan.truck else "Unknown"])
     writer.writerow(["Status", plan.status.upper()])
     writer.writerow(["Total Distance", f"{round(plan.total_distance / 1000, 1)} km"])
-    writer.writerow([]) # Empty line
+    writer.writerow([])
     
     # Section 1: Delivery Sequence
     writer.writerow(["=== DELIVERY SEQUENCE ==="])
@@ -234,7 +234,7 @@ def export_plan_csv(
             round(sum(item.total_weight for item in stop.items), 2)
         ])
         
-    writer.writerow([]) # Empty line
+    writer.writerow([])
     
     # Section 2: Loading Plan (Reverse Order)
     writer.writerow(["=== LOADING PLAN (LIFO - Load last stop first) ==="])

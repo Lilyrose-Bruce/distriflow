@@ -5,8 +5,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.config import DATABASE_URL
 
-# SQLite needs this extra option because FastAPI uses several threads.
-# PostgreSQL does not need it.
+
 connect_args = {}
 
 

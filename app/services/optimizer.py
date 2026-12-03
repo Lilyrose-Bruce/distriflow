@@ -44,9 +44,7 @@ class Optimizer:
         self.max_seconds = max_seconds if max_seconds is not None else config.OPTIMIZER_MAX_SECONDS
         self.max_stops = max_stops if max_stops is not None else config.MAX_STOPS
 
-    # =====================================================================
     # generate: the main method
-    # =====================================================================
     def generate(self, staging: StagingTable, customers_by_id: Dict[int, object]) -> DraftPlan:
         staging.check_ready_to_generate()
 
@@ -162,9 +160,8 @@ class Optimizer:
             duration_matrix_s=durations_s,
         )
 
-    # =====================================================================
+
     # the OR-Tools route solver
-    # =====================================================================
     def _time_limits(self, stop_count: int) -> Tuple[int, int]:
         """How many seconds each attempt may think: (with opening hours, without them).
 
@@ -172,7 +169,7 @@ class Optimizer:
         the whole optimization stays well inside the 40-second requirement (OSRM time is extra).
         """
         if stop_count <= 10:
-            return 5, 5                       # small plans are solved almost instantly anyway
+            return 5, 5     
         total = max(2, min(self.max_seconds, stop_count))
         with_windows = max(1, int(total * 0.6))
         return with_windows, max(1, total - with_windows)
@@ -241,9 +238,7 @@ class Optimizer:
             index = solution.Value(routing.NextVar(index))
         return order
 
-    # =====================================================================
-    # pure helper methods (no OR-Tools, easy to test, reused by Sprint 3)
-    # =====================================================================
+    # Helper methods 
     @staticmethod
     def calculate_schedule(route: List[int], durations_s, windows_s, departure_s: int,
                            service_s: int) -> Tuple[List[Tuple[float, float, bool]], float]:

@@ -3,7 +3,6 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# Only these two roles are allowed.
 RoleName = Literal["Administrator", "Dispatcher"]
 
 

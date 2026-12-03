@@ -79,7 +79,6 @@ class ApprovePlanRequest(BaseModel):
     delivery_date: date 
 
     
-# Add these new schemas at the bottom
 class SavedCustomerOut(BaseModel):
     customer_id: int
     customer_name: str

@@ -1,5 +1,3 @@
-// app/static/js/new_plan.js
-
 let selectedFile = null;
 
 // 1. Load Trucks on Page Load
