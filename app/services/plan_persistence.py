@@ -10,7 +10,6 @@ from app.services.optimizer import DraftPlan
 class PlanPersistenceError(Exception):
     pass
 
-# app/services/plan_persistence.py
 from datetime import date
 from sqlalchemy.orm import Session
 from app.models import DeliveryPlan, PlanStop, PlanItem
