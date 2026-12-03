@@ -8,7 +8,6 @@ from app.config import DATABASE_URL
 
 connect_args = {}
 
-
 engine = create_engine(DATABASE_URL, connect_args=connect_args)
 
 # Each request gets its own short-lived session (a "conversation" with the database).
