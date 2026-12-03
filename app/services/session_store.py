@@ -36,37 +36,67 @@ class UserSession:
         if not self.draft:
             return
         
-        # Map the old stops by CUSTOMER ID (since that's what the frontend is sending)
+        # 1. Map the old stops by Customer ID (since the frontend sends customer_ids)
         stop_dict = {s.customer_id: s for s in self.draft.stops}
         
-        # Rebuild the stop list in the new order
+        # 2. Rebuild the stop list in the new order
         try:
             self.draft.stops = [stop_dict[sid] for sid in new_stop_ids]
         except KeyError as e:
             raise ValueError(f"Customer ID {e} not found in draft.")
             
-        # Renumber the sequences (1, 2, 3...)
+        # 3. Renumber the sequences (1, 2, 3...)
         for i, s in enumerate(self.draft.stops, start=1):
             s.stop_sequence = i
+
+        # 4. Recalculate Arrival Times!
+        # We need to use the exact config used by the optimizer
+        from app import config
+        from app.services.draft_plan import minutes_to_hhmm
+        
+        departure_s = config.DEPARTURE_TIME_MINUTES * 60
+        service_s = config.SERVICE_MINUTES_PER_STOP * 60
+        
+        clock = departure_s
+        previous_node = 0 # Node 0 is always the depot
+        
+        for stop in self.draft.stops:
+            # Find the node index for this customer in the original matrix
+            node = self.draft.node_customer_ids.index(stop.customer_id)
             
-        # Recalculate the loading plan (Reverse Order)
+            # Add driving time from previous stop to this stop
+            clock += self.draft.duration_matrix_s[previous_node][node]
+            
+            # Calculate arrival time
+            arrival_s = clock
+            opens = stop.window_open * 60
+            closes = stop.window_close * 60
+            
+            # If we arrive before they open, we wait
+            service_start = max(arrival_s, opens)
+            
+            # Update the stop object
+            stop.arrival_minute = int(round(arrival_s / 60))
+            stop.arrival_time = minutes_to_hhmm(arrival_s / 60)
+            stop.window_ok = service_start <= closes
+            
+            # Move the clock forward to account for the time spent unloading
+            clock = service_start + service_s
+            previous_node = node
+            
+        # 5. Recalculate the loading plan (Reverse Order)
         from app.services.optimizer import Optimizer
         self.draft.loading_plan = Optimizer.build_loading_plan(self.draft.stops)
         
-        # Recalculate the metrics
-        route_nodes = []
-        for stop in self.draft.stops:
-            node_idx = self.draft.node_customer_ids.index(stop.customer_id)
-            route_nodes.append(node_idx)
-            
+        # 6. Recalculate total metrics
+        route_nodes = [self.draft.node_customer_ids.index(s.customer_id) for s in self.draft.stops]
         self.draft.metrics = Optimizer.calculate_metrics(
             route=route_nodes,
             distances_m=self.draft.distance_matrix_m,
             durations_s=self.draft.duration_matrix_s,
             total_weight=self.draft.metrics.total_weight,
-            time_windows_respected=self.draft.metrics.time_windows_respected
+            time_windows_respected=all(s.window_ok for s in self.draft.stops)
         )
-
 
 class SessionStore:
     def __init__(self, timeout_minutes: Optional[int] = None, clock: Callable[[], float] = time.time):

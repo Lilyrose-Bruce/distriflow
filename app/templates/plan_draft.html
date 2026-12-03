@@ -67,13 +67,14 @@
 </div>
 
 <!-- Route Sketch (Side by Side Maps) -->
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-  <h2 style="margin: 0;">Route Map</h2>
-  <div style="display: flex; gap: 12px; align-items: center;">
-    <button class="btn small" onclick="toggleMapLabels()" style="font-size: 0.8rem;">Toggle Labels</button>
-    <span class="muted" style="font-size: 0.85rem;">Actual road network</span>
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+    <h2 style="margin: 0;">Route Map</h2>
+    <div style="display: flex; gap: 12px; align-items: center;">
+      <button class="btn small" onclick="toggleMapLabels()" style="font-size: 0.8rem;">Toggle Labels</button>
+      <span class="muted" style="font-size: 0.85rem;">Actual road network</span>
+    </div>
   </div>
-</div>
   
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
     
@@ -93,19 +94,18 @@
   </div>
 </div>
 
-
-<!-- Footer Actions -->
-<div class="bar-actions" style="margin-top: 24px; margin-bottom: 40px; display: flex; justify-content: space-between; align-items: center;">
+<!-- Final Actions (Moved Under Map) -->
+<div class="card" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px;">
   <div>
     <button type="button" class="btn" onclick="window.location.href='/staging'">Back to staging</button>
   </div>
   
-  <div style="display: flex; gap: 12px; align-items: center;">
-    <label style="display: flex; align-items: center; gap: 8px; font-weight: 500;">
+  <div style="display: flex; gap: 16px; align-items: center;">
+    <label style="display: flex; align-items: center; gap: 8px; font-weight: 600;">
       Delivery Date:
-      <input type="date" id="delivery-date-input" style="padding: 8px; border-radius: 6px; border: 1px solid var(--line);">
+      <input type="date" id="delivery-date-input" style="padding: 8px; border-radius: 6px; border: 1px solid var(--line); font-weight: normal;">
     </label>
-    <button type="button" class="btn primary" onclick="approvePlan()">Approve plan</button>
+    <button type="button" class="btn primary" onclick="approvePlan()" style="padding: 10px 24px; font-size: 1rem;">Approve plan</button>
   </div>
 </div>
 
